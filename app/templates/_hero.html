@@ -1,0 +1,21 @@
+{# Landing hero (sky, badge, headline, one or two buttons, park photo). The buttons are passed in as the call block. #}
+{% macro hero(chip, badge_text) %}
+<section class="hero" aria-labelledby="hero-title">
+  <p class="hero-badge"><span>{{ chip }}</span> {{ badge_text }}</p>
+  <h1 id="hero-title">Resolve concerns<br><em>faster</em> with <em>clarity.</em></h1>
+  <p class="hero-lead">Describe what is wrong and where. We send it to the right agencies, and you can see each step until it is resolved.</p>
+  <div class="hero-actions">{{ caller() }}</div>
+  <div class="hero-scene" aria-hidden="true"></div>
+</section>
+{% endmacro %}
+
+{# Hero for a logged-in citizen: the greeting is the headline (serif, name in blue italic). Buttons come from the call block. #}
+{% macro welcome(first_name, eyebrow, lead) %}
+<section class="hero" aria-labelledby="hero-title">
+  <p class="eyebrow">{{ eyebrow }}</p>
+  <h1 id="hero-title" class="welcome">Welcome back,<br><em>{{ first_name }}.</em></h1>
+  <p class="hero-lead">{{ lead }}</p>
+  <div class="hero-actions">{{ caller() }}</div>
+  <div class="hero-scene" aria-hidden="true"></div>
+</section>
+{% endmacro %}

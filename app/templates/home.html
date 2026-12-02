@@ -1,0 +1,19 @@
+{% extends 'base.html' %}
+{% from '_hero.html' import hero %}
+{% block title %}Welcome{% endblock %}
+{% block hero %}
+{% call hero('Civic Grievance Portal', 'Report a problem, follow every step') %}
+  <a class="btn primary btn-lg" href="{{ url_for('auth.login') }}">Log in</a>
+  <a class="btn btn-lg" href="{{ url_for('auth.register') }}">Create an account</a>
+{% endcall %}
+{% endblock %}
+{% block content %}
+<section class="panel">
+  <h2>How it works</h2>
+  <ol class="steps">
+    <li class="step"><strong>Report.</strong> Describe the problem and where it is, and add a photo if you have one.</li>
+    <li class="step"><strong>We route it.</strong> The text is analysed to suggest which agencies must act and in what order. A reviewer checks anything the system is not sure about.</li>
+    <li class="step"><strong>Follow.</strong> You see each step, who is working on it, and when it is done.</li>
+  </ol>
+</section>
+{% endblock %}

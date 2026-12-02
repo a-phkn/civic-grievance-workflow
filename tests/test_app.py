@@ -41,7 +41,8 @@ def app(tmp_path):
     reset_databases()
     from app import create_app
     return create_app({"SECRET_KEY": "test-secret", "DATABASE_URL": APP_DSN, "MONGO_URL": MONGO_URL,
-                       "UPLOAD_FOLDER": tmp_path})
+                       "UPLOAD_FOLDER": tmp_path,
+                       "GEMINI_API_KEY": ""})   # tests never call the real model, even if the shell has a key
 
 
 @pytest.fixture()
@@ -94,6 +95,22 @@ def test_each_role_sees_only_its_own_pages(client, email):
 def test_anonymous_is_sent_to_login(client):
     r = client.get("/reviewer/complaints")
     assert r.status_code == 302 and "/login" in r.headers["Location"]
+
+
+def test_anonymous_sees_the_public_landing_page_and_nothing_else(client):
+    r = client.get("/")
+    page = r.get_data(as_text=True)
+    assert r.status_code == 200 and "Resolve concerns" in page
+    assert 'href="/login"' in page and 'href="/register"' in page
+    assert "DEMO" not in page                                  # no complaint data on the public page
+    for private in ("/citizen/complaints", "/staff/tasks", "/admin/"):
+        assert client.get(private).status_code == 302          # everything else still needs a login
+
+
+def test_logged_in_user_at_root_goes_to_their_own_home(client):
+    login(client, "citizen@civic.demo")
+    r = client.get("/")
+    assert r.status_code == 302 and r.headers["Location"].endswith("/citizen/complaints")
 
 
 def test_citizen_cannot_open_another_citizens_complaint(client):
@@ -487,3 +504,84 @@ def test_admin_creates_staff_who_can_log_in(client):
                                       "user-role": "AGENCY_STAFF", "user-agency_id": "1", "user-password": "abcd1234"})
     client.post("/logout", data={"csrf_token": token(client, "/admin/")})
     assert login(client, "w2@civic.demo", "abcd1234").headers["Location"] == "/staff/tasks"
+
+
+# ------------------------------------------------------------------ DFD 2.0: repeat and rate checks
+def submit_complaint(client, text, photo=None):
+    t = token(client, "/citizen/complaints/new")
+    data = {"csrf_token": t, "description": text}
+    if photo:
+        data["photo"] = photo
+    return client.post("/citizen/complaints/new", data=data, content_type="multipart/form-data")
+
+
+def complaint_count():
+    return sql("SELECT count(*) FROM complaint")[0][0]
+
+
+def test_same_open_complaint_is_refused_and_points_to_the_first(client):
+    login(client, "citizen@civic.demo")
+    before = complaint_count()
+    first = submit_complaint(client, "Water pipe burst outside 12th Main near the bus stop")
+    first_url = first.headers["Location"]
+    again = submit_complaint(client, "  WATER pipe   burst outside 12th main near the bus stop ")
+    assert again.status_code == 302 and again.headers["Location"] == first_url     # same place, not a new complaint
+    assert complaint_count() == before + 1
+    page = client.get(first_url).get_data(as_text=True)
+    assert "You already reported this problem" in page
+
+
+def test_same_text_is_allowed_again_after_the_first_was_rejected(client):
+    login(client, "citizen@civic.demo")
+    text = "Overflowing drain on 5th Cross road near the temple"
+    first = submit_complaint(client, text)
+    cid = int(first.headers["Location"].rsplit("/", 1)[1])
+    with psycopg.connect(OWNER_DSN, autocommit=True) as c:
+        c.execute("UPDATE complaint SET intake_status = 'REJECTED' WHERE complaint_id = %s", (cid,))
+    before = complaint_count()
+    second = submit_complaint(client, text)
+    assert second.status_code == 302 and second.headers["Location"] != first.headers["Location"]
+    assert complaint_count() == before + 1
+
+
+def test_complaints_per_hour_limit(client, app):
+    login(client, "citizen@civic.demo")
+    limit = app.config["COMPLAINTS_PER_HOUR"]
+    recent = sql("SELECT count(*) FROM complaint WHERE citizen_id = "
+                 "(SELECT user_id FROM app_user WHERE email = 'citizen@civic.demo') "
+                 "AND created_at > LOCALTIMESTAMP - INTERVAL '1 hour'")[0][0]
+    for i in range(limit - recent):
+        assert submit_complaint(client, f"Street light number {i} is broken on Park Road").status_code == 302
+    before = complaint_count()
+    refused = submit_complaint(client, "One more different problem, a fallen tree on Lake Road")
+    assert refused.status_code == 429 and "the limit" in refused.get_data(as_text=True)
+    assert complaint_count() == before
+
+
+def test_refused_repeat_does_not_keep_its_photo(client, app):
+    login(client, "citizen@civic.demo")
+    text = "Garbage not collected for a week at 4th Block"
+    submit_complaint(client, text)
+    submit_complaint(client, text, photo=(io.BytesIO(PNG), "p.png"))
+    assert list(Path(app.config["UPLOAD_FOLDER"]).iterdir()) == []
+
+
+def test_two_simultaneous_submits_create_one_complaint(app):
+    import threading
+    text = "Manhole cover missing at the school gate on 3rd Main"
+    gate, results = threading.Barrier(2), []
+
+    def go():
+        c = app.test_client()
+        login(c, "citizen@civic.demo")
+        t = token(c, "/citizen/complaints/new")
+        gate.wait()
+        r = c.post("/citizen/complaints/new", data={"csrf_token": t, "description": text})
+        results.append((r.status_code, r.headers["Location"]))
+
+    before = complaint_count()
+    threads = [threading.Thread(target=go) for _ in range(2)]
+    [th.start() for th in threads]
+    [th.join() for th in threads]
+    assert complaint_count() == before + 1
+    assert len(results) == 2 and results[0] == results[1] and results[0][0] == 302

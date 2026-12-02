@@ -15,7 +15,7 @@
     {% if current_user.is_authenticated %}
     <nav aria-label="Main">
       {% if current_user.role == 'CITIZEN' %}
-        <a href="{{ url_for('citizen.my_complaints') }}">My complaints</a>
+        <a href="{{ url_for('citizen.my_complaints') }}#complaints">My complaints</a>
         <a href="{{ url_for('citizen.new_complaint') }}">New complaint</a>
       {% elif current_user.role == 'AGENCY_STAFF' %}
         <a href="{{ url_for('staff.task_list') }}">My agency's tasks</a>
@@ -23,6 +23,7 @@
         <a href="{{ url_for('reviewer.complaints') }}">Complaints</a>
         <a href="{{ url_for('reviewer.exceptions') }}">Exceptions</a>
         <a href="{{ url_for('reviewer.reports') }}">Reports</a>
+        <a href="{{ url_for('reviewer.audit_log') }}">Audit log</a>
       {% elif current_user.role == 'ADMIN' %}
         <a href="{{ url_for('admin.dashboard') }}">Setup</a>
       {% endif %}
@@ -34,9 +35,15 @@
         <button class="link">Log out</button>
       </form>
     </div>
+    {% else %}
+    <div class="who">
+      <a href="{{ url_for('auth.login') }}">Log in</a>
+      <a href="{{ url_for('auth.register') }}">Create an account</a>
+    </div>
     {% endif %}
   </div>
 </header>
+{% block hero %}{% endblock %}
 <main id="main" class="wrap">
   {% with messages = get_flashed_messages(with_categories=true) %}
     {% for cat, msg in messages %}
@@ -45,6 +52,5 @@
   {% endwith %}
   {% block content %}{% endblock %}
 </main>
-<footer class="wrap foot">RVCE DBMS (CD252IA) · Phase 1 demo · demo data only</footer>
 </body>
 </html>

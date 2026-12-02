@@ -1,10 +1,15 @@
 {% extends 'base.html' %}
+{% from '_hero.html' import welcome %}
 {% block title %}My complaints{% endblock %}
+{% block hero %}
+{% call welcome(current_user.name.split()[0], 'Your complaints', 'Report a new problem, or follow the ones you have already sent.') %}
+  <a class="btn primary btn-lg" href="{{ url_for('citizen.new_complaint') }}">Report a problem</a>
+  <a class="btn btn-lg" href="#complaints">See my complaints</a>
+{% endcall %}
+{% endblock %}
 {% block content %}
-<div class="page-head">
-  <h1>My complaints</h1>
-  <a class="btn primary" href="{{ url_for('citizen.new_complaint') }}">Report a new problem</a>
-</div>
+<section class="panel" id="complaints">
+<h2>My complaints</h2>
 {% if rows %}
 <table>
   <caption class="sr-only">Your complaints, newest first</caption>
@@ -13,10 +18,10 @@
   {% for r in rows %}
     <tr>
       <td><a href="{{ url_for('citizen.complaint_detail', complaint_id=r.complaint_id) }}">#{{ r.complaint_id }}</a></td>
-      <td>{{ r.created_at.strftime('%d %b %Y') }}</td>
+      <td class="nowrap">{{ r.created_at.strftime('%d %b %Y') }}</td>
       <td>{{ r.summary }}{% if r.summary|length == 90 %}…{% endif %}</td>
       <td><span class="badge s-{{ r.intake_status|lower }}">{{ r.intake_status|replace('_',' ')|title }}</span></td>
-      <td>{% if r.resolved %}<span class="badge s-completed">Resolved</span>{% elif r.total_tasks %}{{ r.completed_tasks }} of {{ r.total_tasks }} steps done{% else %}Awaiting review{% endif %}</td>
+      <td class="nowrap">{% if r.resolved %}<span class="badge s-completed">Resolved</span>{% elif r.total_tasks %}{{ r.completed_tasks }} of {{ r.total_tasks }} steps done{% else %}Awaiting review{% endif %}</td>
     </tr>
   {% endfor %}
   </tbody>
@@ -24,4 +29,5 @@
 {% else %}
 <p class="empty">You have not reported any problems yet.</p>
 {% endif %}
+</section>
 {% endblock %}

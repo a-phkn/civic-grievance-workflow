@@ -154,4 +154,4 @@ def register():
 def home():
     if current_user.is_authenticated:
         return redirect(url_for(ROLE_HOME[current_user.role]))
-    return redirect(url_for("auth.login"))
+    return render_template("home.html")
