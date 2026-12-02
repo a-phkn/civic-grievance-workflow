@@ -1,0 +1,26 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.14.2, pytest-9.1.1, pluggy-1.7.0 -- ./.venv/bin/python
+cachedir: .pytest_cache
+rootdir: .
+plugins: anyio-4.16.0
+collecting ... collected 17 items
+
+tests/test_workflow.py::test_valid_proposal_creates_the_workflow PASSED  [  5%]
+tests/test_workflow.py::test_failed_check_goes_to_review_and_creates_nothing PASSED [ 11%]
+tests/test_workflow.py::test_a_failure_halfway_rolls_everything_back PASSED [ 17%]
+tests/test_workflow.py::test_reviewer_edit_is_accepted_and_original_stays_invalid PASSED [ 23%]
+tests/test_workflow.py::test_reviewer_edit_that_still_fails_changes_nothing PASSED [ 29%]
+tests/test_workflow.py::test_rejecting_a_reviewed_complaint_marks_the_proposal_rejected PASSED [ 35%]
+tests/test_workflow.py::test_submitting_a_complaint_runs_the_whole_chain PASSED [ 41%]
+tests/test_workflow.py::test_empty_proposal_goes_to_the_reviewer PASSED  [ 47%]
+tests/test_workflow.py::test_model_failure_leaves_the_complaint_pending PASSED [ 52%]
+tests/test_workflow.py::test_no_key_means_no_analysis PASSED             [ 58%]
+tests/test_workflow.py::test_reports_show_stuck_review_sla_resolved_and_exceptions PASSED [ 64%]
+tests/test_workflow.py::test_reconcile_script_finds_and_repairs_out_of_step_proposals PASSED [ 70%]
+tests/test_workflow.py::test_malformed_model_reply_goes_to_review_without_breaking_the_page PASSED [ 76%]
+tests/test_workflow.py::test_model_text_is_escaped_in_the_reviewer_page PASSED [ 82%]
+tests/test_workflow.py::test_only_a_reviewer_can_use_the_edit_route PASSED [ 88%]
+tests/test_workflow.py::test_submitting_the_edit_twice_creates_the_workflow_once PASSED [ 94%]
+tests/test_workflow.py::test_audit_log_page_is_reviewer_only_read_only_and_filterable PASSED [100%]
+
+============================= 17 passed in 19.87s ==============================

@@ -13,6 +13,36 @@
   {% for p in photos %}<img class="photo" src="{{ url_for('citizen.photo', complaint_id=c.complaint_id, name=p) }}" alt="Photo attached to complaint {{ c.complaint_id }}">{% endfor %}
 </section>
 
+{% if proposal %}
+<section class="card">
+  <h2>Proposal to review</h2>
+  <p class="muted">The automatic checks refused this proposal. {% if editable %}Fix it below, or reject the complaint.{% else %}It can be rejected below.{% endif %}</p>
+  <p><strong>Problems found:</strong> {% for e in proposal.validation_errors %}<code>{{ e }}</code>{{ ' ' }}{% else %}none recorded{% endfor %}</p>
+  {% if proposal.explanation %}<p class="muted">Model's explanation: {{ proposal.explanation }}</p>{% endif %}
+  {% if editable %}
+  <form method="post" action="{{ url_for('reviewer.accept_edited', complaint_id=c.complaint_id) }}" novalidate>
+    {{ accept_form.hidden_tag() }}
+    <table>
+      <thead><tr><th scope="col">Label</th><th scope="col">Agency and task</th><th scope="col">Confidence</th><th scope="col">Remove</th></tr></thead>
+      <tbody>{% for t in proposal.proposed_tasks %}
+        <tr><td>{{ t.label }}</td>
+            <td><select name="target-{{ loop.index0 }}" aria-label="Agency and task for {{ t.label }}">
+              {% for a, code in options %}<option value="{{ a }}|{{ code }}" {{ 'selected' if a == t.agency and code == t.task_code }}>{{ a }}: {{ code }}</option>{% endfor %}
+            </select></td>
+            <td>{{ t.confidence }}</td>
+            <td><input type="checkbox" name="remove-{{ loop.index0 }}" aria-label="Remove {{ t.label }}"></td></tr>
+      {% endfor %}</tbody>
+    </table>
+    <label for="deps">Order (one per line, first must finish before second)</label>
+    <textarea id="deps" name="deps" rows="3">{% for d in proposal.proposed_dependencies %}{{ d.before }} > {{ d.after }}
+{% endfor %}</textarea>
+    {{ field(accept_form.reason, hint='Recorded in the audit log. 5 to 500 characters.', rows=2, maxlength=500) }}
+    {{ accept_form.submit(class_='btn', value='Accept edited proposal') }}
+  </form>
+  {% else %}<p class="muted">There is nothing here that can be edited. Reject the complaint with a reason.</p>{% endif %}
+</section>
+{% endif %}
+
 <div class="grid2">
 <section class="card">
   <h2>Tasks</h2>
@@ -26,7 +56,7 @@
           <td>{% for p in waits_for[t.task_id] %}#{{ p.task_id }} {{ p.task_code }} ({{ p.status|replace('_',' ')|title }}){{ ', ' if not loop.last }}{% else %}—{% endfor %}</td></tr>
     {% endfor %}</tbody>
   </table>
-  {% else %}<p class="empty">No tasks yet. Phase 1 does not include the AI proposal step.</p>{% endif %}
+  {% else %}<p class="empty">No tasks yet.</p>{% endif %}
 </section>
 
 {% if c.intake_status in ('PENDING', 'UNDER_REVIEW') %}

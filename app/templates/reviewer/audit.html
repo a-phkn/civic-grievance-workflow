@@ -1,0 +1,27 @@
+{% extends 'base.html' %}
+{% block title %}Audit log{% endblock %}
+{% block content %}
+<h1>Audit log</h1>
+<p class="muted">Read-only. The newest 100 entries; the application cannot edit or delete any of them.</p>
+<form method="get" action="{{ url_for('reviewer.audit_log') }}">
+  <label for="action">Show only</label>
+  <select id="action" name="action">
+    <option value="">All actions</option>
+    {% for a in actions %}<option value="{{ a }}" {{ 'selected' if a == chosen }}>{{ a }}</option>{% endfor %}
+  </select>
+  <button class="btn" type="submit">Filter</button>
+</form>
+<table class="compact">
+  <caption class="sr-only">Audit log entries, newest first</caption>
+  <thead><tr><th scope="col">When</th><th scope="col">Who</th><th scope="col">What</th><th scope="col">About</th><th scope="col">Change</th><th scope="col">Reason</th></tr></thead>
+  <tbody>
+  {% for h in rows %}
+    <tr><td class="nowrap">{{ h.created_at.strftime('%d %b %H:%M:%S') }}</td><td>{{ h.who or 'System (automatic)' }}</td><td>{{ h.action }}</td>
+        <td>{% if h.complaint_id %}<a href="{{ url_for('reviewer.complaint_detail', complaint_id=h.complaint_id) }}">complaint #{{ h.complaint_id }}</a>{% elif h.task_id %}task {{ h.task_id }}{% else %}—{% endif %}</td>
+        <td>{{ h.old_status or '' }}{% if h.new_status %} → {{ h.new_status }}{% endif %}</td><td>{{ h.reason or '' }}</td></tr>
+  {% else %}
+    <tr><td colspan="6" class="empty">No entries.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

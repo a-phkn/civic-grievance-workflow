@@ -7,10 +7,12 @@ from flask import (Blueprint, abort, current_app, flash, redirect, render_templa
 from flask_login import current_user
 
 from .auth import role_required
+from . import nlp, workflow
 from .db import audit, get_db, get_mongo
 from .forms import ComplaintForm
 
 bp = Blueprint("citizen", __name__, url_prefix="/citizen")
+LOCK_CLASS_COMPLAINT = 1     # first key of the advisory lock; the second key is the citizen id
 
 # File signatures ("magic bytes"): the extension can be renamed, the content cannot.
 SIGNATURES = {"jpg": b"\xff\xd8\xff", "jpeg": b"\xff\xd8\xff", "png": b"\x89PNG\r\n\x1a\n"}
@@ -38,6 +40,49 @@ def _save_photo(file_storage):
     return name, None
 
 
+def _analyse(cid):
+    """DFD 3.0 then 4.0 for a saved complaint. Never lets a failure reach the citizen:
+    if anything goes wrong the complaint simply stays PENDING (reviewer report)."""
+    cfg = current_app.config
+    if not cfg["GEMINI_API_KEY"]:
+        return
+    try:
+        proposal_id = nlp.propose(get_db(), get_mongo(), cfg, cid)
+        if proposal_id:
+            workflow.process(get_db(), get_mongo(), cfg, proposal_id)
+    except Exception:
+        current_app.logger.exception("Analysis of complaint %s failed; it stays PENDING", cid)
+
+
+class _Refused(Exception):
+    """A complaint refused by a duplicate or rate check (not a system failure)."""
+    def __init__(self, message, existing_id=None):
+        super().__init__(message)
+        self.message, self.existing_id = message, existing_id
+
+
+def _check_repeat_and_rate(conn, citizen_id, description, per_hour):
+    """DFD 2.0 intake checks, run inside the INSERT transaction. The advisory lock makes one
+    citizen's submissions queue up, so two fast clicks cannot both pass (PostgreSQL docs 13.3.5:
+    the transaction-level lock is released automatically at commit or rollback)."""
+    conn.execute("SELECT pg_advisory_xact_lock(%s, %s)", (LOCK_CLASS_COMPLAINT, citizen_id))
+    same = conn.execute(
+        "SELECT c.complaint_id FROM complaint c JOIN v_complaint_progress p USING (complaint_id) "
+        "WHERE c.citizen_id = %s AND c.intake_status <> 'REJECTED' AND NOT p.resolved "
+        "AND lower(regexp_replace(btrim(c.description), '\\s+', ' ', 'g')) "
+        "  = lower(regexp_replace(btrim(%s), '\\s+', ' ', 'g')) "
+        "ORDER BY c.complaint_id DESC LIMIT 1", (citizen_id, description)).fetchone()
+    if same:
+        raise _Refused(f"You already reported this problem (complaint #{same['complaint_id']}), "
+                       "and it is still being handled.", same["complaint_id"])
+    recent = conn.execute(
+        "SELECT count(*) AS n FROM complaint WHERE citizen_id = %s "
+        "AND created_at > LOCALTIMESTAMP - INTERVAL '1 hour'", (citizen_id,)).fetchone()["n"]
+    if recent >= per_hour:
+        raise _Refused(f"You have sent {recent} complaints in the last hour, which is the limit. "
+                       "Please try again later.")
+
+
 @bp.route("/complaints/new", methods=["GET", "POST"])
 @role_required("CITIZEN")
 def new_complaint():
@@ -59,6 +104,8 @@ def new_complaint():
         mongo_written = None
         try:
             with conn.transaction():
+                _check_repeat_and_rate(conn, current_user.id, form.description.data,
+                                       current_app.config["COMPLAINTS_PER_HOUR"])
                 cid = conn.execute(
                     "INSERT INTO complaint (citizen_id, description) VALUES (%s, %s) RETURNING complaint_id",
                     (current_user.id, form.description.data)).fetchone()["complaint_id"]
@@ -74,6 +121,14 @@ def new_complaint():
                 })
                 mongo_written = cid
             # leaving the block commits PostgreSQL
+        except _Refused as refused:
+            if photo:                                  # nothing was saved, so drop the uploaded photo
+                (current_app.config["UPLOAD_FOLDER"] / photo).unlink(missing_ok=True)
+            if refused.existing_id:
+                flash(refused.message, "info")
+                return redirect(url_for("citizen.complaint_detail", complaint_id=refused.existing_id))
+            flash(refused.message, "error")
+            return render_template("citizen/new_complaint.html", form=form), 429
         except Exception:
             current_app.logger.exception("Complaint submission failed")
             if mongo_written is not None:             # PostgreSQL commit failed after MongoDB succeeded
@@ -83,6 +138,7 @@ def new_complaint():
             flash("Your complaint could not be saved. Please try again.", "error")
             return render_template("citizen/new_complaint.html", form=form), 503
 
+        _analyse(cid)
         flash(f"Complaint #{cid} submitted. You can follow its progress here.", "success")
         return redirect(url_for("citizen.complaint_detail", complaint_id=cid))
     return render_template("citizen/new_complaint.html", form=form)

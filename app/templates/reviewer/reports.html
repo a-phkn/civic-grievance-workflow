@@ -19,4 +19,31 @@
   <tbody>{% for t in overdue %}<tr><td>#{{ t.task_id }} {{ t.task_code }}</td><td>{{ t.agency_name }}</td><td>{{ t.status|replace('_',' ')|title }}</td><td>{{ t.due_at.strftime('%d %b, %H:%M') }}</td><td>{{ t.overdue_by.days }} d {{ (t.overdue_by.seconds // 3600) }} h</td></tr>{% endfor %}</tbody></table>
   {% else %}<p class="empty">Nothing is overdue.</p>{% endif %}
 </section>
+<div class="grid3">
+  <section class="card"><h2>Resolved or open</h2>
+    <p class="muted small">Accepted complaints only. Resolved means every task is completed or cancelled.</p>
+    <table class="compact"><tbody><tr><td>Resolved</td><td class="num">{{ progress.resolved }}</td></tr><tr><td>Still open</td><td class="num">{{ progress.open }}</td></tr></tbody></table></section>
+  <section class="card"><h2>Deadlines met</h2>
+    <p class="muted small">Completed tasks finished on or before their due time.</p>
+    <table class="compact"><thead><tr><th scope="col">Agency</th><th scope="col" class="num">On time</th><th scope="col" class="num">Completed</th></tr></thead>
+    <tbody>{% for r in sla %}<tr><td>{{ r.agency_name }}</td><td class="num">{{ r.on_time }}</td><td class="num">{{ r.completed }}</td></tr>{% endfor %}</tbody></table></section>
+  <section class="card"><h2>Waiting for review <span class="count">{{ awaiting }}</span></h2>
+    <p class="muted small">Complaints the automatic checks refused. Open them from the complaints list.</p></section>
+</div>
+<section class="card">
+  <h2>Pending after {{ minutes }} minutes <span class="count">{{ stuck|length }}</span></h2>
+  <p class="muted small">Complaints whose automatic analysis did not finish (for example the model was unavailable). Reject them or leave them; nothing re-runs them.</p>
+  {% if stuck %}
+  <table><thead><tr><th scope="col">#</th><th scope="col">Submitted</th><th scope="col">Problem</th></tr></thead>
+  <tbody>{% for c in stuck %}<tr><td><a href="{{ url_for('reviewer.complaint_detail', complaint_id=c.complaint_id) }}">#{{ c.complaint_id }}</a></td><td>{{ c.created_at.strftime('%d %b, %H:%M') }}</td><td>{{ c.summary }}</td></tr>{% endfor %}</tbody></table>
+  {% else %}<p class="empty">No stuck complaints.</p>{% endif %}
+</section>
+<section class="card">
+  <h2>Exception history</h2>
+  <p class="muted small">Failures and what was done about them, newest first (last 50, from the audit log).</p>
+  {% if exception_log %}
+  <table class="compact"><thead><tr><th scope="col">When</th><th scope="col">Who</th><th scope="col">What</th><th scope="col">Change</th><th scope="col">Reason</th></tr></thead>
+  <tbody>{% for h in exception_log %}<tr><td>{{ h.created_at.strftime('%d %b %H:%M') }}</td><td>{{ h.who or 'System (automatic)' }}</td><td>{{ h.action }} · task {{ h.task_id }}</td><td>{{ h.old_status or '' }}{% if h.new_status %} → {{ h.new_status }}{% endif %}</td><td>{{ h.reason or '' }}</td></tr>{% endfor %}</tbody></table>
+  {% else %}<p class="empty">No exceptions so far.</p>{% endif %}
+</section>
 {% endblock %}

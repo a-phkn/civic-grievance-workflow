@@ -1,0 +1,46 @@
+case,run,min_conf,seconds,pairs_valid,tasks_match_expected,deps_match_expected,finish,error,labels_unique,conf_in_range,deps_use_known_labels
+1,1,0.9,16.0,True,True,False,FinishReason.STOP,,True,True,True
+1,2,,23.5,,,,,"ServerError: 503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': 'UNAVAILABLE'}}",,,
+1,3,0.9,12.9,True,True,False,FinishReason.STOP,,True,True,True
+2,1,1.0,6.8,True,True,True,FinishReason.STOP,,True,True,True
+2,2,1.0,5.6,True,True,True,FinishReason.STOP,,True,True,True
+2,3,,14.8,,,,,"ServerError: 503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': 'UNAVAILABLE'}}",,,
+3,1,1.0,6.6,True,True,True,FinishReason.STOP,,True,True,True
+3,2,1.0,8.5,True,True,True,FinishReason.STOP,,True,True,True
+3,3,1.0,38.7,True,True,True,FinishReason.STOP,,True,True,True
+4,1,1.0,8.2,True,True,True,FinishReason.STOP,,True,True,True
+4,2,1.0,0.9,True,True,True,FinishReason.STOP,,True,True,True
+4,3,1.0,7.3,True,True,True,FinishReason.STOP,,True,True,True
+5,1,1.0,6.7,True,True,True,FinishReason.STOP,,True,True,True
+5,2,1.0,10.2,True,True,True,FinishReason.STOP,,True,True,True
+5,3,1.0,9.8,True,True,True,FinishReason.STOP,,True,True,True
+6,1,0.8,11.7,True,False,False,FinishReason.STOP,,True,True,True
+6,2,0.8,37.7,True,False,False,FinishReason.STOP,,True,True,True
+6,3,0.8,8.8,True,False,False,FinishReason.STOP,,True,True,True
+7,1,,12.1,True,True,True,FinishReason.STOP,,True,True,True
+7,2,,13.1,True,True,True,FinishReason.STOP,,True,True,True
+7,3,,8.6,,,,,"ServerError: 503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': 'UNAVAILABLE'}}",,,
+8,1,,49.6,True,True,True,FinishReason.STOP,,True,True,True
+8,2,,6.7,True,True,True,FinishReason.STOP,,True,True,True
+8,3,,21.5,True,True,True,FinishReason.STOP,,True,True,True
+9,1,,28.7,True,True,True,FinishReason.STOP,,True,True,True
+9,2,,6.8,True,True,True,FinishReason.STOP,,True,True,True
+9,3,,16.9,True,True,True,FinishReason.STOP,,True,True,True
+10,1,1.0,39.8,True,True,True,FinishReason.STOP,,True,True,True
+10,2,1.0,6.8,True,True,True,FinishReason.STOP,,True,True,True
+10,3,1.0,7.9,True,True,True,FinishReason.STOP,,True,True,True
+11,1,1.0,7.8,True,True,True,FinishReason.STOP,,True,True,True
+11,2,1.0,9.0,True,True,True,FinishReason.STOP,,True,True,True
+11,3,1.0,1.0,True,True,True,FinishReason.STOP,,True,True,True
+12,1,,40.5,True,True,True,FinishReason.STOP,,True,True,True
+12,2,,3.8,True,True,True,FinishReason.STOP,,True,True,True
+12,3,,0.8,True,True,True,FinishReason.STOP,,True,True,True
+13,1,,1.0,True,ambiguous,True,FinishReason.STOP,,True,True,True
+13,2,,7.6,True,ambiguous,True,FinishReason.STOP,,True,True,True
+13,3,,7.3,True,ambiguous,True,FinishReason.STOP,,True,True,True
+14,1,0.95,8.4,True,True,True,FinishReason.STOP,,True,True,True
+14,2,0.95,127.9,True,True,True,FinishReason.STOP,,True,True,True
+14,3,0.95,10.5,True,True,True,FinishReason.STOP,,True,True,True
+15,1,0.9,29.6,True,True,True,FinishReason.STOP,,True,True,True
+15,2,0.95,16.5,True,True,True,FinishReason.STOP,,True,True,True
+15,3,0.95,51.5,True,True,True,FinishReason.STOP,,True,True,True

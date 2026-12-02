@@ -42,3 +42,11 @@ class Config:
     # Login lockout: this many failures within the window locks the account
     LOGIN_MAX_FAILURES = 5
     LOGIN_LOCK_MINUTES = 15
+
+    # DFD 3.0 NLP step (Gemini free tier; send demo complaints only: Google may use free-tier data).
+    GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "")
+    GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.1-flash-lite")
+    NLP_DEADLINE_SECONDS = 60          # hard limit per model call (client timeout was unreliable)
+    NLP_MIN_CONFIDENCE = 0.7           # DFD 4.1; below the lowest score seen on correct answers (0.8)
+    PENDING_ALERT_MINUTES = 5          # reviewer report "Pending after N minutes"
+    COMPLAINTS_PER_HOUR = 5            # per citizen; a safety bound on the shared model quota (chosen, not tuned)

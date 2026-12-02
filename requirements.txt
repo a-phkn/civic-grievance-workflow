@@ -8,4 +8,5 @@ email-validator==2.4.0
 psycopg[binary]==3.3.9
 pymongo==4.20.1
 argon2-cffi==25.1.0
+google-genai==3.6.1
 pytest==9.1.1

@@ -11,6 +11,8 @@ submitted ER diagram, relational schema, DFDs and normalization domains.
 | `seed_demo.sql` | Demo data: 3 agencies, 3 task types, 6 users (one per role, one staff per agency), complaint 101 with tasks 1-3 |
 | `roles.sql` | Least-privilege login `grievance_app` for the Flask app |
 | `test_schema.py` | 49 tests; each names the rule it checks and where that rule comes from |
+| `seed_mongo.py` | MongoDB demo documents (D8 and D9) for complaint 101 |
+| `reconcile_proposals.py` | Lists, and with `--fix` repairs, D9 documents that disagree with their complaint (see below) |
 
 ## Run
 
@@ -79,3 +81,28 @@ A new task may only start as BLOCKED or READY_FOR_DISPATCH (DFD 4.4).
    only the Reconciled Design state diagram gained an arrow.
 9. **Types follow the frozen domains:** `TIMESTAMP` (not `TIMESTAMPTZ`), `VARCHAR(20)`
    statuses. `action` is `VARCHAR(30)`; the domains did not give it a type.
+
+## D9 ai_proposals (MongoDB) and keeping it in step with PostgreSQL
+
+One document per proposal, written by `app/nlp.py` (DFD 3.0) and updated by `app/workflow.py` and
+`app/reviewer.py` (4.0).
+
+| Field | Meaning |
+| --- | --- |
+| `complaint_id` | The complaint it belongs to (D2) |
+| `model`, `prompt_version` | Which model and prompt wrote it (`reviewer edit` / `none` for a reviewer's version) |
+| `proposed_tasks` | `{label, agency, task_code, confidence}`; agency and code must exist in D3 and D4 |
+| `proposed_dependencies` | `{before, after}` labels; `before` must finish first |
+| `validation_status` | PENDING (written, not yet checked), INVALID (4.1 or 4.2 failed), ACCEPTED (4.4 created the workflow), REJECTED (reviewer rejected the complaint) |
+| `validation_errors` | Error codes from `app/validate.py`, for example `EMPTY_PROPOSAL`, `LOW_CONFIDENCE:a`, `CYCLE`, `MALFORMED` |
+| `explanation`, `created_at` | **Additions to the design:** the model's short reason and the creation time |
+| `edited_from` | Set only on a reviewer's edited version: the `_id` of the proposal it replaces |
+
+`COMPLAINT.accepted_proposal_id` holds the `_id` (24 hex characters) of the ACCEPTED document.
+
+PostgreSQL and MongoDB cannot commit together. `workflow.py` commits PostgreSQL first and marks D9
+afterwards, so a failed D9 write leaves the two disagreeing. `python reconcile_proposals.py` lists those
+cases and changes nothing; `--fix` repairs the three that can be repaired from the data (accepted
+complaint, complaint under review, rejected complaint) and only reports the two that cannot (accepted
+complaint whose document is missing, pending complaint with a half-finished proposal).
+
