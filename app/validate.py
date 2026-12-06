@@ -69,8 +69,13 @@ def _has_cycle(labels, edges):
 def well_formed(proposal):
     """The model may return the wrong shape (structured output is not a guarantee).
     Tasks and dependencies must be lists of objects, or later checks cannot even read them."""
-    return all(isinstance(proposal.get(k), list) and all(isinstance(x, dict) for x in proposal[k])
-               for k in ("proposed_tasks", "proposed_dependencies"))
+    if not all(isinstance(proposal.get(k), list) and all(isinstance(x, dict) for x in proposal[k])
+               for k in ("proposed_tasks", "proposed_dependencies")):
+        return False
+    # Text is required where the later checks put values in sets (a list there would crash them).
+    texts = [t.get(f) for t in proposal["proposed_tasks"] for f in ("label", "agency", "task_code")]
+    texts += [d.get(f) for d in proposal["proposed_dependencies"] for f in ("before", "after")]
+    return all(isinstance(x, str) for x in texts)
 
 
 def validate(proposal, vocabulary, min_confidence):

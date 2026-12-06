@@ -1,8 +1,5 @@
 """REVIEWER: DFD 4.3 review decision (reject), DFD 5.4 Handle Exception
-(retry / waive / cancel), DFD 6.0 reports. Scope: all complaints.
-
-Phase 1 note: AI proposals (DFD 3.0) and acceptance (4.1, 4.2, 4.4) come in
-a later phase; the demo complaint 101 is loaded already accepted."""
+(retry / waive / cancel), DFD 6.0 reports. Scope: all complaints."""
 import psycopg
 from datetime import datetime, timezone
 
@@ -93,7 +90,7 @@ def accept_edited(complaint_id):
             continue
         agency, _, code = request.form.get(f"target-{i}", "").partition("|")
         tasks.append({"label": old["label"], "agency": agency, "task_code": code,
-                      "confidence": old["confidence"]})
+                      "confidence": old.get("confidence")})
     deps, bad = [], []
     for line in request.form.get("deps", "").splitlines():
         if line.strip():

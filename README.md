@@ -54,7 +54,7 @@ app/            Flask app: one blueprint per role (citizen, staff, reviewer, adm
   static/       style.css, app.js (counter, small helpers; no rule depends on JS)
 db/             schema.sql, seed_demo.sql, roles.sql, mongo_users.py, seed_mongo.py, test_schema.py,
                 reconcile_proposals.py, README.md
-tests/          test_app.py (41 end-to-end), test_nlp_checks.py (23 unit), test_workflow.py (17 end-to-end)
+tests/          test_app.py (48 end-to-end), test_nlp_checks.py (23 unit), test_workflow.py (17 end-to-end)
 docs/           SECURITY_AND_VALIDATION.md, FORM_DESIGN_VIVA.md, NLP_DESIGN.md, screenshots/, test-results/
 run.py          starts the app on http://127.0.0.1:5000
 ```
@@ -174,7 +174,7 @@ DATABASE_URL=postgresql://localhost/grievance python db/test_schema.py
 # NLP checks and retry/deadline logic: 23 unit tests (no database, no network)
 python -m pytest -v tests/test_nlp_checks.py
 
-# web app: 41 tests, and the NLP workflow end to end: 17 tests (need PostgreSQL and MongoDB running)
+# web app: 48 tests, and the NLP workflow end to end: 17 tests (need PostgreSQL and MongoDB running)
 OWNER_DATABASE_URL=postgresql://localhost/grievance python -m pytest -v tests/test_app.py tests/test_workflow.py
 ```
 
@@ -182,7 +182,7 @@ The tests never call the real model (they set an empty key or a fake reply).
 
 Run the app tests last, or re-run `roles.sql` (step 2) afterwards: the database tests
 set a different password on `grievance_app`. The results from our own run on a Mac are in
-`docs/test-results/`: `database-tests-mac.txt` (49), `nlp-tests-mac.txt` (23), `app-tests-mac.txt` (41) and
+`docs/test-results/`: `database-tests-mac.txt` (49), `nlp-tests-mac.txt` (23), `app-tests-mac.txt` (48) and
 `workflow-tests-mac.txt` (17).
 
 ## Documents for the evaluation
